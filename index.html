@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EnergyTrack - Suivi de Consommation Énergétique</title>
+
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+
+    <!-- CDN Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* Style spécifique pour les badges */
+        
+        .badge {
+            display: inline-block;
+            padding: 0.25em 0.6em;
+            font-size: 0.75em;
+            font-weight: 600;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: 0.375rem;
+        }
+        
+        .badge-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .badge-success {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+        
+        .badge-warning {
+            background: linear-gradient(135deg, #ffc107, #fd7e14);
+            color: white;
+        }
+        
+        .badge-info {
+            background: linear-gradient(135deg, #17a2b8, #00d4ff);
+            color: white;
+        }
+        
+        .badge-secondary {
+            background: linear-gradient(135deg, #6c757d, #495057);
+            color: white;
+        }
+        /* Améliorations pour la navbar */
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px 0;
+            margin-bottom: 20px;
+            border-radius: 15px;
+        }
+        
+        .navbar-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 25px;
+        }
+        
+        .navbar-brand {
+            color: white;
+            font-size: 1.5em;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        
+        .navbar-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-nav {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            width: auto;
+        }
+        
+        .btn-nav:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        /* Loading spinner */
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Nouvelle navbar -->
+        <nav class="navbar">
+            <div class="navbar-content">
+                <a href="#" class="navbar-brand">
+                    <i class="fas fa-bolt"></i> EnergyTrack Pro
+                </a>
+                <div class="navbar-actions">
+                    <a href="analytics.html" class="btn-nav" title="Analyses avancées">
+                        <i class="fas fa-chart-line"></i> Analytics
+                    </a>
+                    <button class="btn-nav" onclick="app.exportData()" title="Exporter les données">
+                        <i class="fas fa-download"></i> Exporter
+                    </button>
+                    <button class="btn-nav" onclick="app.clearAllData()" title="Effacer toutes les données">
+                        <i class="fas fa-trash"></i> Réinitialiser
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <header>
+            <h1><i class="fas fa-leaf"></i> EnergyTrack</h1>
+            <p>Suivi intelligent de votre consommation énergétique</p>
+        </header>
+
+        <!-- Statistiques améliorées -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <i class="fas fa-chart-line" style="font-size: 1.5em; margin-bottom: 10px; opacity: 0.8;"></i>
+                <h3>Consommation Totale</h3>
+                <div class="value" id="totalConsumption">0 kWh</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-calculator" style="font-size: 1.5em; margin-bottom: 10px; opacity: 0.8;"></i>
+                <h3>Consommation Moyenne</h3>
+                <div class="value" id="avgConsumption">0 kWh</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-coins" style="font-size: 1.5em; margin-bottom: 10px; opacity: 0.8;"></i>
+                <h3>Économies Réalisées</h3>
+                <div class="value" id="savings">0 FCFA</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-seedling" style="font-size: 1.5em; margin-bottom: 10px; opacity: 0.8;"></i>
+                <h3>Réduction CO₂</h3>
+                <div class="value" id="co2">0 kg</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2><i class="fas fa-plus-circle"></i> Saisir Consommation</h2>
+                <div id="alertBox"></div>
+
+                <form id="consumptionForm">
+                    <div class="form-group">
+                        <label for="date"><i class="fas fa-calendar"></i> Date</label>
+                        <input type="date" id="date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="consumption"><i class="fas fa-bolt"></i> Consommation (kWh)</label>
+                        <input type="number" id="consumption" min="0" step="0.1" placeholder="Entrez la consommation" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category"><i class="fas fa-tags"></i> Catégorie</label>
+                        <select id="category" required>
+                            <option value="">Sélectionnez une catégorie</option>
+                            <option value="Éclairage">💡 Éclairage</option>
+                            <option value="Climatisation">❄️ Climatisation</option>
+                            <option value="Production">🏭 Production/Usines</option>
+                            <option value="Résidentiel">🏠 Résidentiel</option>
+                            <option value="Autre">📋 Autre</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes"><i class="fas fa-sticky-note"></i> Notes</label>
+                        <input type="text" id="notes" placeholder="Notes optionnelles">
+                    </div>
+
+                    <button type="submit">
+                        <i class="fas fa-plus"></i> Ajouter Données
+                    </button>
+                </form>
+
+                <!-- Recommandations améliorées -->
+                <div class="recommendations">
+                    <h4><i class="fas fa-lightbulb"></i> Recommandations d'Économies</h4>
+                    <ul>
+                        <li>Éteindre l'éclairage inutilisé (économie: ~15%)</li>
+                        <li>Régler la climatisation à 24°C minimum (économie: ~10%)</li>
+                        <li>Maintenir la maintenance des équipements (économie: ~8%)</li>
+                        <li>Utiliser l'énergie solaire en journée (économie: ~25%)</li>
+                        <li>Éviter les pics de consommation simultanée (économie: ~12%)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><i class="fas fa-chart-area"></i> Tendance Consommation</h2>
+                <div class="chart-container">
+                    <canvas id="consumptionChart"></canvas>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn-secondary" onclick="app.downloadPDF()" style="width: 70%;">
+                        <i class="fas fa-file-pdf"></i> Télécharger Rapport PDF
+                    </button>
+                    <button class="btn-secondary" onclick="window.print()" style="width: 30%; background: linear-gradient(135deg, #28a745, #20c997);">
+                        <i class="fas fa-print"></i> Imprimer
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau amélioré -->
+        <div class="card full-width">
+            <h2><i class="fas fa-table"></i> Historique des Données</h2>
+            <div style="overflow-x: auto;">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-calendar"></i> Date</th>
+                            <th><i class="fas fa-bolt"></i> Consommation</th>
+                            <th><i class="fas fa-tags"></i> Catégorie</th>
+                            <th><i class="fas fa-sticky-note"></i> Notes</th>
+                            <th><i class="fas fa-cogs"></i> Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Les données seront insérées ici par JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer style="text-align: center; margin-top: 40px; padding: 20px; color: rgba(255,255,255,0.8); font-size: 0.9em;">
+            <p><i class="fas fa-leaf"></i> EnergyTrack Pro - Suivi intelligent de consommation énergétique</p>
+            <p>Version 2.0 - Données sauvegardées localement</p>
+        </footer>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EnergyTrack - Analyses Avancées</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    
+    <!-- CDN Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <style>
+        .analytics-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .analytics-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .analytics-card h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            border-bottom: 2px solid #00d4ff;
+            padding-bottom: 10px;
+        }
+        
+        .trend-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+        
+        .trend-increase {
+            background: rgba(220, 53, 69, 0.1);
+            color: #dc3545;
+        }
+        
+        .trend-decrease {
+            background: rgba(40, 167, 69, 0.1);
+            color: #28a745;
+        }
+        
+        .prediction-box {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .prediction-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .confidence-bar {
+            background: rgba(255, 255, 255, 0.3);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .confidence-fill {
+            background: white;
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+        
+        .recommendations-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .recommendation-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid;
+        }
+        
+        .recommendation-item.high {
+            border-left-color: #dc3545;
+        }
+        
+        .recommendation-item.medium {
+            border-left-color: #ffc107;
+        }
+        
+        .recommendation-item.low {
+            border-left-color: #28a745;
+        }
+        
+        .recommendation-icon {
+            font-size: 1.5em;
+            margin-top: 2px;
+        }
+        
+        .recommendation-content h5 {
+            margin: 0 0 5px 0;
+            color: #333;
+        }
+        
+        .recommendation-content p {
+            margin: 0;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .anomaly-tag {
+            display: inline-block;
+            background: #fff3cd;
+            color: #856404;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+        
+        .chart-container-analytics {
+            position: relative;
+            height: 350px;
+            margin-top: 20px;
+        }
+        
+        .back-nav {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-nav:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: white;
+        }
+        
+        .stat-item .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .stat-item .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        @media (max-width: 768px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .analytics-container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="analytics-container">
+        <a href="index_improved.html" class="back-nav">
+            <i class="fas fa-arrow-left"></i>
+            Retour au tableau de bord
+        </a>
+        
+        <header style="text-align: center; color: white; margin-bottom: 40px;">
+            <h1><i class="fas fa-chart-line"></i> Analyses Avancées</h1>
+            <p>Insights détaillés sur votre consommation énergétique</p>
+        </header>
+
+        <!-- Statistiques résumées -->
+        <div class="stats-summary" id="statsSummary">
+            <!-- Généré par JavaScript -->
+        </div>
+
+        <!-- Grille principale d'analytics -->
+        <div class="analytics-grid">
+            <!-- Tendances -->
+            <div class="analytics-card">
+                <h3><i class="fas fa-trending-up"></i> Analyse des Tendances</h3>
+                <div id="trendsContent">
+                    <!-- Généré par JavaScript -->
+                </div>
+            </div>
+
+            <!-- Prédictions -->
+            <div class="analytics-card">
+                <h3><i class="fas fa-crystal-ball"></i> Prédictions</h3>
+                <div id="predictionsContent">
+                    <!-- Généré par JavaScript -->
+                </div>
+            </div>
+
+            <!-- Anomalies -->
+            <div class="analytics-card">
+                <h3><i class="fas fa-exclamation-triangle"></i> Anomalies Détectées</h3>
+                <div id="anomaliesContent">
+                    <!-- Généré par JavaScript -->
+                </div>
+            </div>
+
+            <!-- Recommandations -->
+            <div class="analytics-card">
+                <h3><i class="fas fa-lightbulb"></i> Recommandations Intelligentes</h3>
+                <div id="recommendationsContent">
+                    <!-- Généré par JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques avancés -->
+        <div class="analytics-grid">
+            <div class="analytics-card">
+                <h3><i class="fas fa-chart-pie"></i> Répartition par Catégorie</h3>
+                <div class="chart-container-analytics">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="analytics-card">
+                <h3><i class="fas fa-chart-bar"></i> Tendance Mensuelle</h3>
+                <div class="chart-container-analytics">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau des catégories détaillé -->
+        <div class="analytics-card" style="width: 100%; margin-top: 30px;">
+            <h3><i class="fas fa-table"></i> Analyse Détaillée par Catégorie</h3>
+            <div style="overflow-x: auto;">
+                <table id="categoryTable" style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Catégorie</th>
+                            <th>Consommation Totale</th>
+                            <th>Moyenne</th>
+                            <th>Pourcentage</th>
+                            <th>Nombre d'entrées</th>
+                        </tr>
+                    </thead>
+                    <tbody id="categoryTableBody">
+                        <!-- Généré par JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/app.js"></script>
+    <script src="js/analytics.js"></script>
+    
+    <script>
+        // Initialisation de l'analytics
+        let analytics;
+        let mainApp;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // Créer une instance temporaire pour charger les données
+            mainApp = new EnergyTracker();
+            analytics = new AdvancedAnalytics(mainApp);
+            
+            // Générer le rapport complet
+            const report = analytics.generateAnalyticsReport();
+            console.log('Rapport d\'analytics généré:', report);
+            
+            // Afficher les différentes sections
+            displayStatsSummary(report);
+            displayTrends(report.trends);
+            displayPredictions(report.predictions);
+            displayAnomalies(report.anomalies);
+            displayRecommendations(report.recommendations);
+            displayCategoryTable(report.categories);
+            
+            // Créer les graphiques
+            setTimeout(() => {
+                analytics.createCategoryChart('categoryChart');
+                analytics.createTrendChart('trendChart');
+            }, 100);
+        });
+        
+        function displayStatsSummary(report) {
+            const container = document.getElementById('statsSummary');
+            const data = mainApp.energyData;
+            
+            if (data.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: white;">Aucune donnée disponible pour l\'analyse</p>';
+                return;
+            }
+            
+            const total = data.reduce((sum, d) => sum + d.consumption, 0);
+            const avg = (total / data.length).toFixed(1);
+            const categories = Object.keys(report.categories).length;
+            const anomalies = report.anomalies.length;
+            
+            container.innerHTML = `
+                <div class="stat-item">
+                    <span class="value">${data.length}</span>
+                    <span class="label">Entrées totales</span>
+                </div>
+                <div class="stat-item">
+                    <span class="value">${total.toFixed(1)}</span>
+                    <span class="label">kWh total</span>
+                </div>
+                <div class="stat-item">
+                    <span class="value">${avg}</span>
+                    <span class="label">kWh moyen</span>
+                </div>
+                <div class="stat-item">
+                    <span class="value">${categories}</span>
+                    <span class="label">Catégories</span>
+                </div>
+                <div class="stat-item">
+                    <span class="value">${anomalies}</span>
+                    <span class="label">Anomalies</span>
+                </div>
+            `;
+        }
+        
+        function displayTrends(trends) {
+            const container = document.getElementById('trendsContent');
+            
+            if (!trends) {
+                container.innerHTML = '<p>Pas assez de données pour analyser les tendances (minimum 2 entrées requises).</p>';
+                return;
+            }
+            
+            const iconClass = trends.direction === 'increase' ? 'fa-arrow-up' : 'fa-arrow-down';
+            const trendClass = trends.direction === 'increase' ? 'trend-increase' : 'trend-decrease';
+            const trendText = trends.direction === 'increase' ? 'Augmentation' : 'Diminution';
+            
+            container.innerHTML = `
+                <div class="trend-indicator ${trendClass}">
+                    <i class="fas ${iconClass}"></i>
+                    ${trendText} de ${trends.percentage}%
+                </div>
+                <p style="margin-top: 15px; color: #666;">
+                    La consommation est passée de <strong>${trends.firstPeriodAvg} kWh</strong> 
+                    à <strong>${trends.secondPeriodAvg} kWh</strong> en moyenne.
+                </p>
+                ${trends.direction === 'increase' ? 
+                    '<p style="color: #dc3545; font-size: 0.9em; margin-top: 10px;"><i class="fas fa-info-circle"></i> Surveillez cette tendance et identifiez les causes.</p>' :
+                    '<p style="color: #28a745; font-size: 0.9em; margin-top: 10px;"><i class="fas fa-check-circle"></i> Excellente tendance à maintenir!</p>'
+                }
+            `;
+        }
+        
+        function displayPredictions(predictions) {
+            const container = document.getElementById('predictionsContent');
+            
+            if (!predictions) {
+                container.innerHTML = '<p>Pas assez de données pour faire des prédictions (minimum 5 entrées requises).</p>';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="prediction-box">
+                    <div class="prediction-value">${predictions.predicted} kWh</div>
+                    <div>Prédiction pour la prochaine période</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${predictions.confidence}%"></div>
+                    </div>
+                    <div style="margin-top: 8px; font-size: 0.9em;">
+                        Confiance: ${predictions.confidence}%
+                    </div>
+                </div>
+                <p style="color: #666; font-size: 0.9em; text-align: center;">
+                    Fourchette estimée: ${predictions.range.min} - ${predictions.range.max} kWh
+                </p>
+            `;
+        }
+        
+        function displayAnomalies(anomalies) {
+            const container = document.getElementById('anomaliesContent');
+            
+            if (anomalies.length === 0) {
+                container.innerHTML = '<p style="color: #28a745;"><i class="fas fa-check-circle"></i> Aucune anomalie détectée dans vos données.</p>';
+                return;
+            }
+            
+            const anomaliesList = anomalies.map(anomaly => `
+                <div style="padding: 10px; border-left: 3px solid ${anomaly.type === 'high' ? '#dc3545' : '#ffc107'}; margin-bottom: 10px; background: #f8f9fa;">
+                    <strong>${anomaly.date}</strong> - ${anomaly.consumption} kWh
+                    <span class="anomaly-tag">${anomaly.type === 'high' ? 'Pic' : 'Creux'}</span>
+                    <br>
+                    <small style="color: #666;">${anomaly.category} - Écart: ${Math.abs(anomaly.deviation)}σ</small>
+                </div>
+            `).join('');
+            
+            container.innerHTML = `
+                <p style="margin-bottom: 15px; color: #856404;">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    ${anomalies.length} anomalie(s) détectée(s):
+                </p>
+                ${anomaliesList}
+            `;
+        }
+        
+        function displayRecommendations(recommendations) {
+            const container = document.getElementById('recommendationsContent');
+            
+            if (recommendations.length === 0) {
+                container.innerHTML = '<p><i class="fas fa-thumbs-up"></i> Votre consommation semble optimale!</p>';
+                return;
+            }
+            
+            const recommendationsList = recommendations.map(rec => `
+                <div class="recommendation-item ${rec.priority}">
+                    <div class="recommendation-icon">${rec.icon}</div>
+                    <div class="recommendation-content">
+                        <h5>${rec.message}</h5>
+                        <p><strong>Action recommandée:</strong> ${rec.action}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            container.innerHTML = `
+                <ul class="recommendations-list">
+                    ${recommendationsList}
+                </ul>
+            `;
+        }
+        
+        function displayCategoryTable(categories) {
+            const tbody = document.getElementById('categoryTableBody');
+            
+            if (Object.keys(categories).length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Aucune donnée de catégorie disponible</td></tr>';
+                return;
+            }
+            
+            const sortedCategories = Object.entries(categories)
+                .sort(([,a], [,b]) => b.total - a.total);
+            
+            tbody.innerHTML = sortedCategories.map(([category, stats]) => `
+                <tr>
+                    <td><strong>${category}</strong></td>
+                    <td>${stats.total.toFixed(1)} kWh</td>
+                    <td>${stats.average.toFixed(1)} kWh</td>
+                    <td>
+                        <span style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.8em;">
+                            ${stats.percentage}%
+                        </span>
+                    </td>
+                    <td>${stats.count}</td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
